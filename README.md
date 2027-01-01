@@ -1,4 +1,6 @@
-# cmenv-cli
+# codemagicenv
+
+> Unofficial. Not affiliated with or endorsed by Codemagic. Previously published as `@thinesjs/cmenv`.
 
 CLI tool for syncing environment variables to [Codemagic](https://codemagic.io) from a version-controlled YAML config.
 
@@ -7,14 +9,16 @@ Define your variable groups in `codemagic.plains.yaml`, keep secrets in a gitign
 ## Install
 
 ```bash
-npm install -g @thinesjs/cmenv
+npm install -g codemagicenv
 ```
 
 Or run directly:
 
 ```bash
-npx @thinesjs/cmenv sync --dry-run
+npx codemagicenv sync --dry-run   # or: bunx codemagicenv sync --dry-run
 ```
+
+Installing adds two identical commands, `codemagicenv` and the shorter `cmenv`.
 
 ## Quick Start
 
