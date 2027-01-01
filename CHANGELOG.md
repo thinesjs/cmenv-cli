@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.0.2](https://github.com/thinesjs/cmenv-cli-cli/compare/v0.0.1...v0.0.2) (2027-01-01)
+
+### Features
+
+* add allowed_keys_file to check names in env files before sync ([bd46eb6](https://github.com/thinesjs/cmenv-cli-cli/commit/bd46eb6222303e41db2b832f104593dc9df57df0))
+
 ## 0.0.1 (2026-04-05)
 
 
