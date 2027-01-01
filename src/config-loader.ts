@@ -8,6 +8,7 @@ import {
   ResolvedVariable,
   DiscoveredPaths,
 } from "./types";
+import { checkAllowedKeys } from "./allowed-keys";
 
 export function loadConfig(paths: DiscoveredPaths): ResolvedGroup[] {
   const plains = parseYaml(paths.plainsFile);
@@ -21,7 +22,7 @@ export function loadConfig(paths: DiscoveredPaths): ResolvedGroup[] {
     merged = mergeConfigs(plains, secrets);
   }
 
-  return resolveGroups(merged, paths.codemagicDir);
+  return resolveGroups(merged, paths.codemagicDir, paths.baseDir);
 }
 
 function parseYaml(filePath: string): PlainsConfig {
@@ -79,7 +80,12 @@ function mergeConfigs(
         (v) => v.name === secretVar.name
       );
       if (existingIdx >= 0) {
-        plainsVars[existingIdx] = secretVar;
+        plainsVars[existingIdx] = {
+          ...secretVar,
+          allowed_keys_file:
+            plainsVars[existingIdx].allowed_keys_file ??
+            secretVar.allowed_keys_file,
+        };
       } else {
         plainsVars.push(secretVar);
       }
@@ -96,7 +102,8 @@ function mergeConfigs(
 
 function resolveGroups(
   config: PlainsConfig,
-  codemagicDir: string | null
+  codemagicDir: string | null,
+  baseDir: string
 ): ResolvedGroup[] {
   const groups: ResolvedGroup[] = [];
 
@@ -106,7 +113,7 @@ function resolveGroups(
 
     for (const variable of group.variables || []) {
       variables.push(
-        resolveVariable(variable, groupName, groupSecure, codemagicDir)
+        resolveVariable(variable, groupName, groupSecure, codemagicDir, baseDir)
       );
     }
 
@@ -120,8 +127,15 @@ function resolveVariable(
   variable: PlainsVariable,
   groupName: string,
   groupSecure: boolean,
-  codemagicDir: string | null
+  codemagicDir: string | null,
+  baseDir: string
 ): ResolvedVariable {
+  if (variable.allowed_keys_file && !variable.file) {
+    throw new Error(
+      `Variable "${variable.name}" in group "${groupName}" has allowed_keys_file, which only works with "file"`
+    );
+  }
+
   if (variable.file) {
     if (!codemagicDir) {
       throw new Error(
@@ -135,6 +149,13 @@ function resolveVariable(
       );
     }
     const content = readFileSync(filePath);
+    if (variable.allowed_keys_file) {
+      checkAllowedKeys(
+        content.toString("utf-8"),
+        join(baseDir, variable.allowed_keys_file),
+        `Variable "${variable.name}" in group "${groupName}"`
+      );
+    }
     return {
       name: variable.name,
       value: content.toString("base64"),

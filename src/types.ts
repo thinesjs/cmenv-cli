@@ -5,6 +5,7 @@ export interface PlainsVariable {
   value?: string;
   file?: string;      // base64-encoded at sync time
   file_raw?: string;  // read as-is
+  allowed_keys_file?: string; // JSON list of names the env file may hold
   secure?: boolean;
 }
 

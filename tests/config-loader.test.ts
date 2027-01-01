@@ -279,3 +279,87 @@ groups:
     ).toThrow('must have either "value", "file", or "file_raw"');
   });
 });
+
+describe("allowed_keys_file", () => {
+  const plains = `
+groups:
+  app:
+    variables:
+      - name: ENV_FILE
+        file: .env.app
+        allowed_keys_file: app-env.json
+`;
+  const load = (withSecrets = false) =>
+    loadConfig({
+      plainsFile: join(TMP, "codemagic.plains.yaml"),
+      secretsFile: withSecrets ? join(TMP, "codemagic.secrets.yaml") : null,
+      codemagicDir: join(TMP, ".codemagic"),
+      configFile: null,
+      baseDir: TMP,
+    });
+  const writeEnv = (content: string, name = ".env.app") =>
+    writeFileSync(join(TMP, ".codemagic", name), content);
+
+  beforeEach(() => {
+    writePlains(plains);
+    writeFileSync(
+      join(TMP, "app-env.json"),
+      JSON.stringify({ required: ["APP_NAME", "API_URL"], optional: ["DEBUG"] })
+    );
+  });
+
+  it("accepts a file that holds only listed names", () => {
+    const content = "# app\n\n  export APP_NAME='a'\r\nAPI_URL=b\nDEBUG=\n";
+    writeEnv(content);
+    expect(load()[0].variables[0].value).toBe(
+      Buffer.from(content).toString("base64")
+    );
+  });
+
+  it("names every problem without showing values", () => {
+    writeEnv('APP_NAME=""\nTOKEN=hunter2\nDEBUG=1\nDEBUG=2\nhunter2\n');
+    let message = "";
+    try {
+      load();
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('"ENV_FILE" in group "app"');
+    expect(message).toContain("Not allowed: TOKEN");
+    expect(message).toContain("Missing or empty: APP_NAME, API_URL");
+    expect(message).toContain("Set more than once: DEBUG");
+    expect(message).toContain("Unreadable lines: 5");
+    expect(message).not.toContain("hunter2");
+  });
+
+  it("still checks a variable that the secrets file redefines", () => {
+    writeEnv("APP_NAME=a\nAPI_URL=b\nTOKEN=c\n", ".env.other");
+    writeSecrets(`
+groups:
+  app:
+    variables:
+      - name: ENV_FILE
+        file: .env.other
+`);
+    expect(() => load(true)).toThrow("Not allowed: TOKEN");
+  });
+
+  it("rejects an inline value, which it cannot check", () => {
+    writeSecrets(`
+groups:
+  app:
+    variables:
+      - name: ENV_FILE
+        value: abc
+`);
+    expect(() => load(true)).toThrow("allowed_keys_file");
+  });
+
+  it("throws when the list is missing or has no required names", () => {
+    writeEnv("APP_NAME=a\nAPI_URL=b\n");
+    writeFileSync(join(TMP, "app-env.json"), "{}");
+    expect(() => load()).toThrow("app-env.json");
+    rmSync(join(TMP, "app-env.json"));
+    expect(() => load()).toThrow("app-env.json");
+  });
+});

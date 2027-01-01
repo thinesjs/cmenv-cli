@@ -367,6 +367,22 @@ groups:
 
 File paths (`file`, `file_raw`) resolve relative to the `.codemagic/` directory.
 
+### Allowed names in an env file
+
+Add `allowed_keys_file` to a `file` variable to control which names its env file may hold. The path is relative to `codemagic.plains.yaml`.
+
+```yaml
+- name: ENV_STAGING
+  file: staging/.env.staging
+  allowed_keys_file: app-env.json
+```
+
+```json
+{ "required": ["APP_NAME", "API_URL"], "optional": ["DEBUG"] }
+```
+
+`sync` and `sync --dry-run` stop before contacting Codemagic if the file has a name that isn't listed, a required name that is missing or empty, a name set twice, or a line that can't be read. Names are shown, values never are. The check still applies when `codemagic.secrets.yaml` redefines the variable.
+
 ## Secrets
 
 `codemagic.secrets.yaml` uses the same format as the plains file. At sync time, it's deep-merged into the plains config:
