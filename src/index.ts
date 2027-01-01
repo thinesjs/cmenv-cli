@@ -9,7 +9,7 @@ import { initCommand } from "./commands/init";
 const program = new Command();
 
 program
-  .name("cmenv")
+  .name("codemagicenv")
   .description("Sync environment variables from codemagic.plains.yaml to Codemagic")
   .version("0.0.0");
 
