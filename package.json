@@ -3,7 +3,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Unofficial Codemagic companion. Sync environment variables from codemagic.plains.yaml to Codemagic all through CLI.",
   "main": "dist/index.js",
   "bin": {
